@@ -1,6 +1,5 @@
 services:
   nginx:
-    platform: linux/amd64
     image: YOUR_DOCKERHUB_USERNAME/nginx:YOUR_SHA
     container_name: nginx
     restart: unless-stopped
@@ -15,7 +14,6 @@ services:
       - app-network
 
   frontend:
-    platform: linux/amd64
     image: YOUR_DOCKERHUB_USERNAME/frontend:YOUR_SHA
     container_name: frontend
     restart: unless-stopped
@@ -30,7 +28,6 @@ services:
       - app-network
 
   go-api-1:
-    platform: linux/amd64
     image: YOUR_DOCKERHUB_USERNAME/go-api:YOUR_SHA
     container_name: go-api-1
     restart: unless-stopped
@@ -38,7 +35,6 @@ services:
       - app-network
 
   go-api-2:
-    platform: linux/amd64
     image: YOUR_DOCKERHUB_USERNAME/go-api:YOUR_SHA
     container_name: go-api-2
     restart: unless-stopped
@@ -47,7 +43,6 @@ services:
 
 
   dotnet-api:
-    platform: linux/amd64
     image: YOUR_DOCKERHUB_USERNAME/dotnet-api:YOUR_SHA
     container_name: dotnet-api
     restart: unless-stopped
