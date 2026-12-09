@@ -8,7 +8,8 @@ services:
       - "80:80"
     depends_on:
       - frontend
-      - go-api
+      - go-api-1
+      - go-api-2
       - dotnet-api
     networks:
       - app-network
@@ -20,20 +21,30 @@ services:
     restart: unless-stopped
     environment:
       - DOTNET_API_URL=http://dotnet-api:8080
-      - GO_API_URL=http://go-api:9090
+      - GO_API_URL=http://go-api-1:9090
     depends_on:
-      - go-api
+      - go-api-1
+      - go-api-2
       - dotnet-api
     networks:
       - app-network
 
-  go-api:
+  go-api-1:
     platform: linux/amd64
     image: YOUR_DOCKERHUB_USERNAME/go-api:YOUR_SHA
-    container_name: go-api
+    container_name: go-api-1
     restart: unless-stopped
     networks:
       - app-network
+
+  go-api-2:
+    platform: linux/amd64
+    image: YOUR_DOCKERHUB_USERNAME/go-api:YOUR_SHA
+    container_name: go-api-2
+    restart: unless-stopped
+    networks:
+      - app-network
+
 
   dotnet-api:
     platform: linux/amd64
