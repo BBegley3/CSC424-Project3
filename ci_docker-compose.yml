@@ -1,0 +1,49 @@
+services:
+  nginx:
+    platform: linux/amd64
+    image: YOUR_DOCKERHUB_USERNAME/nginx:YOUR_SHA
+    container_name: nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - frontend
+      - go-api
+      - dotnet-api
+    networks:
+      - app-network
+
+  frontend:
+    platform: linux/amd64
+    image: YOUR_DOCKERHUB_USERNAME/frontend:YOUR_SHA
+    container_name: frontend
+    restart: unless-stopped
+    environment:
+      - DOTNET_API_URL=http://dotnet-api:8080
+      - GO_API_URL=http://go-api:9090
+    depends_on:
+      - go-api
+      - dotnet-api
+    networks:
+      - app-network
+
+  go-api:
+    platform: linux/amd64
+    image: YOUR_DOCKERHUB_USERNAME/go-api:YOUR_SHA
+    container_name: go-api
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  dotnet-api:
+    platform: linux/amd64
+    image: YOUR_DOCKERHUB_USERNAME/dotnet-api:YOUR_SHA
+    container_name: dotnet-api
+    restart: unless-stopped
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    name: app-network
+    driver: bridge

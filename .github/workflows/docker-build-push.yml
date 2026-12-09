@@ -1,0 +1,83 @@
+name: Build and Push Docker Images
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - closed
+
+jobs:
+  build-and-push:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    outputs:
+      sha_short: ${{ steps.vars.outputs.sha_short }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Get short SHA
+        id: vars
+        run: echo "sha_short=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push frontend
+        uses: docker/build-push-action@v5
+        with:
+          context: ./frontend
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/frontend:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/frontend:${{ steps.vars.outputs.sha_short }}
+
+      - name: Build and push go-api
+        uses: docker/build-push-action@v5
+        with:
+          context: ./go-api
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/go-api:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/go-api:${{ steps.vars.outputs.sha_short }}
+
+      - name: Build and push dotnet-api
+        uses: docker/build-push-action@v5
+        with:
+          context: ./dotnet-api
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/dotnet-api:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/dotnet-api:${{ steps.vars.outputs.sha_short }}
+
+      - name: Build and push nginx
+        uses: docker/build-push-action@v5
+        with:
+          context: ./nginx
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/nginx:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/nginx:${{ steps.vars.outputs.sha_short }}
+  deploy:
+    runs-on: self-hosted
+    needs: build-and-push
+    outputs:
+      sha_short: ${{ steps.vars.outputs.sha_short }}
+    steps:
+      - name: Pull and redeploy
+        env:
+          SHA: ${{ needs.build-and-push.outputs.sha_short }}
+          DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          mkdir -p ~/app/deploy
+          curl -fSL -o ~/app/deploy/docker-compose.yml "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/ci_docker-compose.yml"
+          cd ~/app/deploy
+          sed -i "s|YOUR_DOCKERHUB_USERNAME|$DOCKER_USER|g" docker-compose.yml
+          sed -i "s|YOUR_SHA|$SHA|g" docker-compose.yml
+          docker compose pull
+          docker compose up -d
